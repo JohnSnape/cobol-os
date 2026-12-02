@@ -3,6 +3,8 @@
 #   aw.ps1 shot  <out.png>   capture the AppleWin window (PrintWindow, works when covered)
 #   aw.ps1 keys  <text>      bring AppleWin to front and type; ~ = Return (SendKeys syntax)
 #   aw.ps1 stop              close AppleWin
+# Only ever the AppleWin this caller started, or the one on its disk
+# image ($env:AWIMG) - see Get-AW.  Another session's is left alone.
 param([string]$cmd, [string]$arg = "")
 
 $exe  = "D:\AppleWin1.32.0.0\AppleWin.exe"
@@ -22,18 +24,51 @@ public static class W {
 }
 "@
 
-function Get-AW { Get-Process -Name AppleWin -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1 }
+# WHICH APPLEWIN IS OURS (2026-12-01).  Get-AW used to take the first
+# AppleWin window it found, so a second session testing at the same time
+# typed into the other one's emulator, and "stop" closed it.  Now it is:
+#   1. the process this caller started - $global:AWPID, which lives as
+#      long as the caller's PowerShell (test scripts run us with &);
+#   2. otherwise the AppleWin whose command line names our disk image:
+#      $env:AWIMG if the caller set it, else start's default image;
+#   3. otherwise none.  Never another session's.
+function Default-Img { "D:\AppleWin1.32.0.0\COBOLOS.po" }
+function Find-ByImage($img) {
+  if (-not $img) { return $null }
+  $want = $img.Split(";")[0]
+  foreach ($p in Get-Process -Name AppleWin -ErrorAction SilentlyContinue) {
+    $c = (Get-CimInstance Win32_Process -Filter "ProcessId=$($p.Id)" -ErrorAction SilentlyContinue).CommandLine
+    if ($c -and $c.IndexOf($want, [StringComparison]::OrdinalIgnoreCase) -ge 0) { return $p }
+  }
+  $null
+}
+function Get-AW {
+  if ($global:AWPID) {
+    $p = Get-Process -Id $global:AWPID -ErrorAction SilentlyContinue
+    if ($p -and $p.ProcessName -eq "AppleWin" -and $p.MainWindowHandle -ne 0) { return $p }
+  }
+  $img = if ($env:AWIMG) { $env:AWIMG } else { Default-Img }
+  $p = Find-ByImage $img
+  if ($p -and $p.MainWindowHandle -ne 0) { return $p }
+  $null
+}
 
 switch ($cmd) {
   "start" {
-    if (Get-AW) { "already running"; break }
-    $img = if ($arg) { $arg } else { "D:\AppleWin1.32.0.0\COBOLOS.po" }
+    $img = if ($arg) { $arg } else { Default-Img }
+    $mine = Get-AW
+    if ($mine -and $mine.Id -eq $global:AWPID) { "already running"; break }
+    # another AppleWin on the same disk image would corrupt it; one on a
+    # different image belongs to someone else and is left alone
+    $busy = Find-ByImage $img
+    if ($busy) { "AppleWin pid $($busy.Id) already has $($img.Split(';')[0]) - not starting"; exit 1 }
     # "first.po;second.po" puts the second in slot 7 as drive 2
     $h2 = $null; if ($img.Contains(";")) { $h2 = $img.Split(";")[1]; $img = $img.Split(";")[0] }
     $a = @("-conf", "`"$conf`"", "-model", "apple2ee", "-r", "128", "-s7", "hdc", "-h1", "`"$img`"",
            "-no-full-screen", "-no-printscreen-dlg", "-noreg")
     if ($h2) { $a += @("-h2", "`"$h2`"") }
-    Start-Process -FilePath $exe -ArgumentList $a -WorkingDirectory (Split-Path $exe) | Out-Null
+    $sp = Start-Process -FilePath $exe -ArgumentList $a -WorkingDirectory (Split-Path $exe) -PassThru
+    $global:AWPID = $sp.Id
     for ($i = 0; $i -lt 40 -and -not (Get-AW); $i++) { Start-Sleep -Milliseconds 250 }
     if (Get-AW) { "started pid " + (Get-AW).Id } else { "did not start" }
   }
