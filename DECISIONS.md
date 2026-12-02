@@ -823,3 +823,78 @@ the run could make a plain ACCEPT beep. `VFINIT` now starts with
   the same: 3 bytes longer, with 1,065 to spare.
 - Both 800K disks were rebuilt with `mk800.ps1`.
 - The kernel is unchanged.
+
+### 6.19 Records and items up to 1,024 bytes **(user)**
+
+This is COBOL's DECISIONS 8.20, which has the design and the details. The
+user's calls (2026-11-25):
+- 1,024 bytes for a record, a text or group item, and a table;
+- VIEW and `QUERY ... OF` a file to 1,024;
+- FILE STATUS 39 when the record lengths differ;
+- fully 16-bit tables.
+
+**The port:**
+- 19 of the 21 changed files were byte-identical in the fork to
+  `P:\COBOL`'s last commit, so they were copied.
+- EQUATES2.S and SYSBOOT.S carry fork changes, so they took the same diff
+  as a patch, cleanly.
+- **The builds:** COBOL.LIB, the VM, EDIT, FORMAT, QUERY and REPORT are
+  byte-identical to the ProDOS build's. COBOL.SYSTEM ends at `$28F8`, below
+  the fork's `$2E00`.
+- **EQUATES2.S is now 23,195 bytes,** near Merlin 8's PUT limit. The next
+  addition to it should go in a new file.
+
+**The test:** the same seven programs, plus VIEW, on `BIGRECOS.po`, a copy
+of `COBOL32.po` with our block 0, COBOL.OS and this build. Every run screen
+and VIEW is pixel-identical to the ProDOS build's; the compile screens
+differ only by the menu's item 9.
+- 1,000-byte record, 600-byte moves and compares, a class test past 255,
+  1,024-byte item, long DISPLAY;
+- a 1,000-entry table and 310-byte entries, subscript 1,001 stopped;
+- status 39;
+- QUERY and VIEW on 1,000-byte records;
+- error 33 at 1,025, a 1,030 group and a 1,200 table.
+
+The full regression is still to run.
+
+### 6.20 COMPILE asks for a file when the editor has nothing **(user)**
+
+Carried from COBOL's DECISIONS 8.22 (2026-11-25), same sources: when
+`SRCXFR` has no program, option 5 asks `Program to compile?` under the
+menu and loads the file through EDIT's third door (`EDCOMP`,
+`LOWBASE+6`); a one-line blank program counts as none; a by-name
+program is not kept; the menu clears the console with `CONCLR` before
+that compile. SYSBOOT clears `SRCLIN` too. COBOL.SYSTEM is 2,419 bytes
+here. Tested in AppleWin under COBOL.OS: every screen matches the
+ProDOS build's except the menu's item 9.
+
+### 6.21 The compiler's file count is cleared **(user)**
+
+Carried from COBOL's DECISIONS 8.23 (2026-12-01), same sources. `NFILES`
+(`CMPXFR+17`) was never cleared, so after two compiled programs with a
+`SELECT` each, every later one stopped with error 17 until a restart.
+SYSBOOT now clears it at start-up (the user's call), and COMPILE1 clears
+it at the start of every compile. Built clean in this tree; not yet run
+under COBOL.OS.
+
+### 6.22 Choosing a file with the arrow keys **(user)**
+
+Carried from COBOL's DECISIONS 8.24 (2026-12-01), same sources. Every
+prompt that names an existing file reads its answer with the file browser
+in COBOL.SYSTEM (`GETFN`/`GETFND`, SYSUTIL.S, at `$2019`/`$201C`): one
+name at a time, folders first, RETURN into a folder, the left arrow up a
+folder while browsing or with nothing typed, DELETE always erasing. Two
+things are particular to this build:
+- COBOL.SYSTEM must end below `$2E00` (ERRBUF and the prefixes). With
+  its variables as `DS` it ended at `$2ECB`, so they live on text page 2
+  at `$0B00`-`$0BED` in both builds. It is 3,553 bytes here and ends at
+  `$2DE1`.
+- UTILD.S is 23,994 bytes, six under `check.js`'s 24,000 for a Merlin 8
+  PUT file, so its new comments are one line each. Split it before the
+  next change to it.
+
+Tested in AppleWin under COBOL.OS on an 800K disk with a `WORK` folder,
+57 screens. Every EDIT, FORMAT, QUERY and REPORT screen matches the
+ProDOS build's pixel for pixel. The menu differs in item 9, Utilities in
+its own screen. The Place Procedure fix (PLFMT builds `*/PROCS` before
+it chooses the question) is in both trees.
