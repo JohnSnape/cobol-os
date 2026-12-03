@@ -877,6 +877,12 @@ SYSBOOT now clears it at start-up (the user's call), and COMPILE1 clears
 it at the start of every compile. Built clean in this tree; not yet run
 under COBOL.OS.
 
+**Clean rerun 2026-12-02, both builds,** with nothing else typing: on the
+ProDOS build MEDIA, LEADS and FINANCE compiled in one session; on COBOL.OS
+those three, then EDITAID and EDITOR (two files). A deliberate mistake after
+them gave error 15 at its own line, not error 17. The boot clear has still
+not been tested on its own.
+
 ### 6.22 Choosing a file with the arrow keys **(user)**
 
 Carried from COBOL's DECISIONS 8.24 (2026-12-01), same sources. Every
@@ -898,3 +904,14 @@ Tested in AppleWin under COBOL.OS on an 800K disk with a `WORK` folder,
 ProDOS build's pixel for pixel. The menu differs in item 9, Utilities in
 its own screen. The Place Procedure fix (PLFMT builds `*/PROCS` before
 it chooses the question) is in both trees.
+
+### 6.23 `CRT STATUS IS`: the Apple keys reach a program **(user)**
+
+Carried from COBOL's DECISIONS 8.26 (2026-12-03), same sources: `$9A KEYST`,
+error 52, and the two-character item filled after every `ACCEPT`, `FROM KEY`
+and `FROM MENU`. Nothing is particular to this build. COBOLSYS grew by the
+`STZ KEYCMD` at startup to 3,556 bytes and still ends below `$2E00`.
+
+Tested in AppleWin under COBOL.OS: `crt1.cob` gave the same results as on the
+ProDOS build, and `EDITOR.cob` (COBOL's 8.25) compiled to the same 4,858 bytes
+and ran. The menu's prompt afterwards takes OA-Z as a plain z.
