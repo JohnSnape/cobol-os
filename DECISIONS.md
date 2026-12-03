@@ -915,3 +915,15 @@ and `FROM MENU`. Nothing is particular to this build. COBOLSYS grew by the
 Tested in AppleWin under COBOL.OS: `crt1.cob` gave the same results as on the
 ProDOS build, and `EDITOR.cob` (COBOL's 8.25) compiled to the same 4,858 bytes
 and ran. The menu's prompt afterwards takes OA-Z as a plain z.
+
+**On `COBOL800OS.po` since 2026-12-03 (user).** All eleven system files of
+this build went on with `putcobol.ps1`, so the disk also has 6.21 and 6.22.
+Block 0, COBOL.OS, PROCS and the settings are unchanged. No sample programs and
+no EDITOR: it had none. The installed disk was made on a copy that was never
+booted. On a second copy, in AppleWin: it started; `crt1.cob`, MEDIA, LEADS
+and FINANCE compiled in one session; the three samples' objects are byte for
+byte the ProDOS build's; `crt1` named all the Apple keys; MEDIA and FINANCE
+ran; a program typed in EDIT saved and compiled; the designers, VIEW, Utilities
+and the file browser opened; and it started again afterwards. The disk before
+this is `COBOL800OS-before-crtstatus-2026-12-03.po`. The 32 MB `COBOLOS.po`
+is unchanged.
